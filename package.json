@@ -1,0 +1,21 @@
+{
+  "name": "blip-desktop-pet",
+  "productName": "Blip",
+  "version": "0.1.0",
+  "description": "Blip, a cute blue box-robot desktop pet that lives on your Windows taskbar.",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "render": "electron scripts/render.js",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "koffi": "^3.5.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
