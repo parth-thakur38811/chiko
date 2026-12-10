@@ -2,7 +2,7 @@
 
 const RELOADS_PER_MINUTE = 3;
 
-// Locks a window's page down to what Blip needs: it never navigates or opens windows,
+// Locks a window's page down to what Chiko needs: it never navigates or opens windows,
 // and a crashed page reloads (but not in a loop if it keeps crashing).
 function hardenWindow(win, { now = () => Date.now() } = {}) {
   const wc = win.webContents;

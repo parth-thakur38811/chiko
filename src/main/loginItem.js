@@ -2,7 +2,7 @@
 
 // The Windows startup entry ("Start with Windows"): what Windows should launch.
 // The registry value gets a fixed name so the uninstaller can remove it.
-const LOGIN_ITEM_NAME = 'Blip';
+const LOGIN_ITEM_NAME = 'Chiko';
 
 // isPackaged/execPath/appPath come from Electron's app and process; portableExe is
 // PORTABLE_EXECUTABLE_FILE, which electron-builder's portable launcher sets.

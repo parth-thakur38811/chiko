@@ -6,7 +6,7 @@ const path = require('node:path');
 const { loadSettings, saveSettings, DEFAULTS, SIZES } = require('../src/core/settings');
 
 const tmpFile = (content) => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'blip-settings-')), 'settings.json');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chiko-settings-')), 'settings.json');
   if (content !== undefined) fs.writeFileSync(file, content);
   return file;
 };
@@ -38,7 +38,7 @@ test('a JSON value that is not an object gives the defaults', () => {
 });
 
 test('save then load round-trips, creating the directory', () => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'blip-settings-')), 'nested', 'dir', 'settings.json');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chiko-settings-')), 'nested', 'dir', 'settings.json');
   const s = { size: 'small', stayPut: true, hideFromCapture: false, startWithWindows: true, displayId: 3 };
   saveSettings(file, s);
   assert.deepEqual(loadSettings(file), s);

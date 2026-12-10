@@ -45,7 +45,7 @@ const stubs = () => ({
 
 function createWin32({ platform = process.platform, log = console.warn } = {}) {
   if (platform !== 'win32') {
-    log('[blip] not on Windows: thinking, full-screen hiding and clipboard detection are off');
+    log('[chiko] not on Windows: thinking, full-screen hiding and clipboard detection are off');
     return stubs();
   }
   try {
@@ -136,7 +136,7 @@ function createWin32({ platform = process.platform, log = console.warn } = {}) {
       },
     };
   } catch (err) {
-    log('[blip] Windows detectors unavailable:', err.message);
+    log('[chiko] Windows detectors unavailable:', err.message);
     return stubs();
   }
 }

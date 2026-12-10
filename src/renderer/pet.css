@@ -1,4 +1,4 @@
-/* Blip's look. #stage / .stage carries data-state, data-facing and --size (pet height).
+/* Chiko's look. #stage / .stage carries data-state, data-facing and --size (pet height).
    Durations of one-shot states must equal DURATIONS in src/core/brain.js. */
 
 html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; user-select: none; }

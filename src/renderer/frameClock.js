@@ -5,7 +5,7 @@
 // passed, so the easing curves are unchanged; only the number of repaints drops.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.BlipFrameClock = factory();
+  else root.ChikoFrameClock = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 

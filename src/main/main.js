@@ -34,7 +34,7 @@ function repeat(name, firstDelayMs, fn) {
     try {
       next = fn();
     } catch (err) {
-      if (!reported) console.error('[blip]', name, 'failed:', err);
+      if (!reported) console.error('[chiko]', name, 'failed:', err);
       reported = true;
     }
     timer = setTimeout(run, next);
@@ -44,7 +44,7 @@ function repeat(name, firstDelayMs, fn) {
 }
 const every = (ms, name, fn) => repeat(name, ms, () => { fn(); return ms; });
 
-// Only one Blip at a time: a second launch just exits.
+// Only one Chiko at a time: a second launch just exits.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -55,10 +55,10 @@ function start() {
   const settingsFile = path.join(app.getPath('userData'), 'settings.json');
   const settings = loadSettings(settingsFile);
   const save = () => {
-    if (!saveSettings(settingsFile, settings)) console.error('[blip] could not save', settingsFile);
+    if (!saveSettings(settingsFile, settings)) console.error('[chiko] could not save', settingsFile);
   };
   // "Start with Windows" mirrors what Windows will really do (the entry may have been
-  // removed in Task Manager, or point at another copy of Blip).
+  // removed in Task Manager, or point at another copy of Chiko).
   const loginItem = loginItemFor({
     isPackaged: app.isPackaged,
     execPath: process.execPath,
@@ -103,7 +103,7 @@ function start() {
 
   // ---- Menu (right-click on the pet, and the tray icon) ----
   const tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'tray.png')));
-  tray.setToolTip('Blip');
+  tray.setToolTip('Chiko');
   tray.on('click', () => tray.popUpContextMenu());
   let menu = null;
 

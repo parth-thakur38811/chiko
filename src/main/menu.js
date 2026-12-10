@@ -25,7 +25,7 @@ function buildMenuTemplate(settings, onAction) {
     toggle('Hide from screenshots', 'hideFromCapture'),
     toggle('Start with Windows', 'startWithWindows'),
     { type: 'separator' },
-    { label: 'Quit Blip', click: () => onAction('quit') },
+    { label: 'Quit Chiko', click: () => onAction('quit') },
   ];
 }
 

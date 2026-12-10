@@ -1,7 +1,7 @@
 # Desktop Pet — Design
 
 Date: 2026-12-10
-Working name: **Blip** (placeholder; the owner picks the final name before publishing)
+Working name: **Chiko** (placeholder; the owner picks the final name before publishing)
 
 ## Intent
 

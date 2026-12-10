@@ -1,11 +1,11 @@
 {
-  "name": "blip-desktop-pet",
-  "productName": "Blip",
+  "name": "chiko-desktop-pet",
+  "productName": "Chiko",
   "version": "0.1.0",
-  "description": "Blip, a cute blue box-robot desktop pet that lives on your Windows taskbar.",
+  "description": "Chiko, a cute blue box-robot desktop pet that lives on your Windows taskbar.",
   "main": "src/main/main.js",
   "license": "MIT",
-  "author": "Blip contributors",
+  "author": "Parth Thakur",
   "engines": {
     "node": ">=22"
   },
@@ -23,8 +23,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.blip.desktoppet",
-    "productName": "Blip",
+    "appId": "com.chiko.desktoppet",
+    "productName": "Chiko",
     "electronDist": "node_modules/electron/dist",
     "files": [
       "src/**",

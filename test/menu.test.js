@@ -11,7 +11,7 @@ const build = () => {
 
 test('items come out in order', () => {
   const { items } = build();
-  assert.deepEqual(items.map((i) => i.label || i.type), ['Wave', 'Jump', 'Spin', 'separator', 'Size', 'Stay put', 'Hide from screenshots', 'Start with Windows', 'separator', 'Quit Blip']);
+  assert.deepEqual(items.map((i) => i.label || i.type), ['Wave', 'Jump', 'Spin', 'separator', 'Size', 'Stay put', 'Hide from screenshots', 'Start with Windows', 'separator', 'Quit Chiko']);
 });
 
 test('the size submenu marks the current size', () => {
@@ -34,7 +34,7 @@ test('clicking items reports the action and the new value', () => {
   byLabel('Stay put').click();
   byLabel('Hide from screenshots').click();
   byLabel('Start with Windows').click();
-  byLabel('Quit Blip').click();
+  byLabel('Quit Chiko').click();
   assert.deepEqual(calls, [
     ['wave', undefined], ['jump', undefined], ['spin', undefined], ['size', 'small'],
     ['stayPut', false], ['hideFromCapture', true], ['startWithWindows', true], ['quit', undefined],

@@ -1,4 +1,4 @@
-# Blip Desktop Pet Implementation Plan
+# Chiko Desktop Pet Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -21,7 +21,7 @@
 - Timings: walk 3–10 s; pause 2–6 s; trick every 30–90 s; blink every 3–6 s; thinking on-delay 400 ms, off-delay 500 ms, minimum 1.5 s, maximum 20 s; sleep after 300 s idle; camera 2.5 s with the flash at 1.2 s; full-screen flash about 150 ms; screenshot dedupe 3 s; drag threshold 4 px; rapid clicks = 3 within 2 s; walk speed 40 px/s at 96 px (scaled by size); jump height 1.5× pet height.
 - Priority: hidden > held > falling/landing > camera > think > other timed actions (gotIt, happy, dizzy, tricks) > hover > sleep > walk/pause.
 - Poll rates: cursor 200 ms, full-screen 2000 ms, clipboard 500 ms, idle 1000 ms; main tick 16 ms.
-- Working name **Blip** (productName `Blip`, appId `com.blip.desktoppet`). MIT license.
+- Working name **Chiko** (productName `Chiko`, appId `com.chiko.desktoppet`). MIT license.
 - The art faces **left** (matching the reference 3/4 view) and is mirrored when facing right.
 
 ## Review Focus
@@ -37,7 +37,7 @@
 ### Task 1: Project setup and ground logic
 
 **Files:**
-- Create: `package.json`, `.gitignore`, `LICENSE` (MIT, "Copyright (c) 2026 Blip contributors"), `src/core/ground.js`
+- Create: `package.json`, `.gitignore`, `LICENSE` (MIT, "Copyright (c) 2026 Chiko contributors"), `src/core/ground.js`
 - Test: `test/ground.test.js`
 
 **Interfaces:**
@@ -48,7 +48,7 @@
 
 - [ ] **Step 1: Initialize the repo and package**
 
-Run `git init`. Create `package.json` with `"name": "blip-desktop-pet"`, `"productName": "Blip"`, `"main": "src/main/main.js"`, and scripts `"start": "electron ."`, `"test": "node --test \"test/**/*.test.js\""`, `"render": "electron scripts/render.js"`, `"dist": "electron-builder --win"`. Then run `npm i -D electron@latest electron-builder@latest` and `npm i koffi@latest`. `.gitignore` lists `node_modules/`, `dist/`, `*.log`.
+Run `git init`. Create `package.json` with `"name": "chiko-desktop-pet"`, `"productName": "Chiko"`, `"main": "src/main/main.js"`, and scripts `"start": "electron ."`, `"test": "node --test \"test/**/*.test.js\""`, `"render": "electron scripts/render.js"`, `"dist": "electron-builder --win"`. Then run `npm i -D electron@latest electron-builder@latest` and `npm i koffi@latest`. `.gitignore` lists `node_modules/`, `dist/`, `*.log`.
 
 - [ ] **Step 2: Write the failing tests**
 
@@ -237,7 +237,7 @@ const dd = createDeduper(); assert.equal(dd.shouldFire(0), true); assert.equal(d
 - Create (generated, committed): `build/icon.png` (256), `assets/tray.png` (32), `assets/tray@2x.png` (64)
 
 **Interfaces:**
-- Produces: `window.BlipSprite = { markup: string }`, a classic script (no modules) holding the stage markup.
+- Produces: `window.ChikoSprite = { markup: string }`, a classic script (no modules) holding the stage markup.
 - Produces the DOM contract used by Task 8:
   - `#stage[data-state][data-facing="left|right"]` with CSS variable `--size` (the pet height in px), and the class `.blink` for blinking.
   - Inside `#stage`: an `<svg id="pet" viewBox="0 0 120 100">` with the feet at y=100.
@@ -347,7 +347,7 @@ const dd = createDeduper(); assert.equal(dd.shouldFire(0), true); assert.equal(d
 - Produces: `buildMenuTemplate(settings, onAction: (action, value?) => void) -> MenuItemConstructorOptions[]`. The items, in order:
   - Wave, Jump, Spin, separator
   - Size submenu (radio: Small/Medium/Large), Stay put (checkbox), Hide from screenshots (checkbox), Start with Windows (checkbox), separator
-  - Quit Blip
+  - Quit Chiko
 - Actions: `'wave'|'jump'|'spin'|'size'(name)|'stayPut'(bool)|'hideFromCapture'(bool)|'startWithWindows'(bool)|'quit'`.
 
 - [ ] **Step 1: Write the failing tests.** The labels come out in order. The radio for the current size is checked and the checkboxes reflect the settings. Calling each item's `click` calls `onAction` with the right action and value.
@@ -355,7 +355,7 @@ const dd = createDeduper(); assert.equal(dd.shouldFire(0), true); assert.equal(d
 - [ ] **Step 3: Wire it into `main.js`.**
   - Use `app.requestSingleInstanceLock()`, and quit if the lock isn't granted.
   - Settings live at `path.join(app.getPath('userData'), 'settings.json')`. Save them after each menu action, and save `displayId` after each drag end.
-  - Create a `Tray` with `assets/tray.png` (tooltip "Blip"), plus a context menu on `pet:context-menu` (`menu.popup({ window })`). Rebuild both after every change.
+  - Create a `Tray` with `assets/tray.png` (tooltip "Chiko"), plus a context menu on `pet:context-menu` (`menu.popup({ window })`). Rebuild both after every change.
   - Size → `controller.setSize` and window resize.
   - Hide from screenshots → `setContentProtection` (the `--capturable` flag still overrides it for the session).
   - Start with Windows → `app.setLoginItemSettings({ openAtLogin, args: app.isPackaged ? [] : [app.getAppPath()] })`.
@@ -411,14 +411,14 @@ const dd = createDeduper(); assert.equal(dd.shouldFire(0), true); assert.equal(d
 - Consumes: everything above.
 
 - [ ] **Step 1: Add the electron-builder config:**
-  - `appId: com.blip.desktoppet`, `productName: Blip`
+  - `appId: com.chiko.desktoppet`, `productName: Chiko`
   - `files: ["src/**", "assets/**", "package.json"]`
   - `asarUnpack: ["node_modules/koffi/**"]`
   - `win.icon: build/icon.png`
   - `win.target: ["nsis", "portable"]`
-- [ ] **Step 2: Run `npm run dist`.** Expected: `dist/` contains `Blip Setup <version>.exe` and a portable `Blip <version>.exe`. Run the portable exe and check that the pet appears, then quit it from the tray.
+- [ ] **Step 2: Run `npm run dist`.** Expected: `dist/` contains `Chiko Setup <version>.exe` and a portable `Chiko <version>.exe`. Run the portable exe and check that the pet appears, then quit it from the tray.
 - [ ] **Step 3: Write `README.md`.** It covers:
-  - What Blip is, with a placeholder for a GIF and a note to record it with `--capturable`.
+  - What Chiko is, with a placeholder for a GIF and a note to record it with `--capturable`.
   - Features.
   - Install (from Releases) and run from source (`npm install`, `npm start`).
   - Build (`npm run dist`).

@@ -3,7 +3,7 @@
 // (.hit) catch the mouse; everywhere else the window lets clicks through.
 (function () {
   const stage = document.getElementById('stage');
-  stage.innerHTML = window.BlipSprite.markup;
+  stage.innerHTML = window.ChikoSprite.markup;
   const api = window.petAPI;
   const DRAG_THRESHOLD_PX = 4;
 
@@ -18,7 +18,7 @@
   // repainting at the display's own rate (see frameClock.js).
   const ANIMATION_FPS = 24;
   const SLEEP_FPS = 8; // the snooze and the floating Z's are slow; fewer repaints while away
-  const clock = window.BlipFrameClock.createFrameClock({
+  const clock = window.ChikoFrameClock.createFrameClock({
     getAnimations: () => document.getAnimations(),
     isPaused: () => stage.dataset.state === 'hidden',
     minFrameMs: () => (stage.dataset.state === 'sleep' ? 1000 / SLEEP_FPS : 0),

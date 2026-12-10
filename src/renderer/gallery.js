@@ -12,7 +12,7 @@
     stage.dataset.state = state;
     stage.dataset.facing = facing;
     stage.style.setProperty('--size', size + 'px');
-    stage.innerHTML = window.BlipSprite.markup;
+    stage.innerHTML = window.ChikoSprite.markup;
     return stage;
   }
 
@@ -48,7 +48,7 @@
   }
 
   const t = params.get('t');
-  window.blipFreeze = function () {
+  window.chikoFreeze = function () {
     const frac = t === null ? 0 : Number(t);
     for (const a of document.getAnimations()) {
       const timing = a.effect.getComputedTiming();

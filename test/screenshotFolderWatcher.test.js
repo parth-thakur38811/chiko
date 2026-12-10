@@ -6,7 +6,7 @@ const path = require('node:path');
 const { watchScreenshotFolder } = require('../src/main/screenshotFolderWatcher');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'blip-shots-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'chiko-shots-'));
 
 async function waitFor(cond, ms = 1500) {
   const end = Date.now() + ms;
@@ -102,7 +102,7 @@ test('keeps working when the folder is deleted and made again', async () => {
   await sleep(150);
   fs.rmSync(dir, { recursive: true });
   await sleep(200);
-  fs.mkdirSync(dir); // must not fail: Blip may not keep the deleted folder busy
+  fs.mkdirSync(dir); // must not fail: Chiko may not keep the deleted folder busy
   await sleep(250);
   fs.writeFileSync(path.join(dir, 'after.png'), 'x');
   const fired = await waitFor(() => w.calls.length > 0);

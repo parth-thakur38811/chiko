@@ -25,7 +25,7 @@ app.whenReady().then(async () => {
   win.webContents.setFrameRate(30);
   await win.loadFile(path.join(__dirname, '..', 'src', 'renderer', 'gallery.html'), { search: query });
   await sleep(700);
-  const count = await win.webContents.executeJavaScript('window.blipFreeze()');
+  const count = await win.webContents.executeJavaScript('window.chikoFreeze()');
   win.webContents.invalidate();
   await sleep(500);
   if (!latest) throw new Error('no frame painted');
