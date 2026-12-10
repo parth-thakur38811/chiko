@@ -115,12 +115,31 @@ test('idleSec 300 → sleep; idleSec 0 → pause', () => {
   assert.equal(b.update(5100, base).state, 'pause');
 });
 
-test('hidden → hidden; a screenshot while hidden never shows camera', () => {
+test('a screenshot while hidden shows the camera once the pet is back within 3 s', () => {
+  // e.g. the Win+Shift+S overlay hid the pet; the snip lands as the overlay closes
   const b = brain();
   assert.equal(b.update(0, { ...base, hidden: true }).state, 'hidden');
   b.event(100, 'screenshot');
-  assert.equal(b.update(200, base).state, 'pause');
-  assert.equal(runAll(b, 300, 3000).some((s) => s.state === 'camera'), false);
+  assert.equal(b.update(2000, { ...base, hidden: true }).state, 'hidden');
+  assert.equal(b.update(3000, base).state, 'camera');
+  assert.equal(runAll(b, 3100, 5400).every((s) => s.state === 'camera'), true);
+  assert.equal(runAll(b, 5500, 8000).some((s) => s.state === 'camera'), false);
+});
+
+test('a screenshot while hidden is dropped if the pet stays hidden over 3 s', () => {
+  const b = brain();
+  assert.equal(b.update(0, { ...base, hidden: true }).state, 'hidden');
+  b.event(100, 'screenshot');
+  assert.equal(b.update(3200, { ...base, hidden: true }).state, 'hidden');
+  assert.equal(runAll(b, 3300, 9000).some((s) => s.state === 'camera'), false);
+});
+
+test('a screenshot while held shows the camera when the pet lands', () => {
+  const b = brain();
+  assert.equal(b.update(0, { ...base, held: true }).state, 'held');
+  b.event(100, 'screenshot');
+  assert.equal(b.update(500, { ...base, onGround: false }).state, 'falling');
+  assert.equal(b.update(900, base).state, 'camera');
 });
 
 test('stayPut never walks', () => {
@@ -160,4 +179,10 @@ test('repeating an action restarts it with a new since', () => {
   assert.equal(first.since, 100);
   assert.equal(second.state, 'happy');
   assert.equal(second.since, 2500);
+});
+
+test('no gotIt when thinking stops because the app is hung (the gate gave up)', () => {
+  const b = brain();
+  assert.equal(b.update(0, { ...base, thinking: true }).state, 'think');
+  assert.equal(b.update(100, { ...base, thinkingGaveUp: true }).state, 'pause');
 });

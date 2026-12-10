@@ -72,6 +72,9 @@ function createPetController({ brain, screen, setBounds, setVisible, send, sizeP
     const dtMs = lastTick === null ? 0 : Math.min(Math.max(nowMs - lastTick, 0), MAX_DT_MS);
     lastTick = nowMs;
     refreshDisplay();
+    // Hidden mid-drag (a full-screen app came up), the release never reaches the pet:
+    // let go now, or it would stay stuck to the cursor when it comes back.
+    if (signals.hidden && held) endDrag();
 
     if (held) {
       const c = screen.getCursorScreenPoint();
@@ -91,6 +94,7 @@ function createPetController({ brain, screen, setBounds, setVisible, send, sizeP
 
     const snapshot = brain.update(nowMs, {
       thinking: signals.thinking,
+      thinkingGaveUp: !!signals.thinkingGaveUp,
       idleSec: signals.idleSec,
       hidden: signals.hidden,
       hovered: signals.hovered,

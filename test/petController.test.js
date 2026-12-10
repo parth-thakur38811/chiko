@@ -203,3 +203,41 @@ test('resend repeats the current state and config (for a renderer that just load
   c.resend();
   assert.deepEqual(sent, [['pet:config', { sizePx: 96, facing: 'right' }], ['pet:state', { state: 'pause', since: 0 }]]);
 });
+
+test('passes thinkingGaveUp through to the brain', () => {
+  const { c, brain } = setup();
+  c.tick(0, { ...sig, thinkingGaveUp: true });
+  assert.equal(brain.inputs.at(-1).thinkingGaveUp, true);
+});
+
+test('hiding while held drops the pet, so it is not stuck to the cursor afterwards', () => {
+  const { c, brain, screen } = setup();
+  c.tick(0, sig);
+  screen.cursor = { x: 960, y: 900 };
+  c.startDrag();
+  c.tick(20, sig);
+  assert.equal(brain.inputs.at(-1).held, true);
+  c.tick(40, { ...sig, hidden: true });
+  screen.cursor = { x: 200, y: 300 };
+  c.tick(60, sig);
+  assert.equal(brain.inputs.at(-1).held, false);
+});
+
+// 1920x1080 at 125% is 1536x864 DIP; this one sits left of and above the primary.
+const NEG = d(3, -1536, -200, 1536, 864, { x: -1536, y: -200, width: 1536, height: 816 });
+
+test('on a 125% monitor at negative coordinates the pet stands on its taskbar', () => {
+  const { c, bounds } = setup({ displays: [D1, NEG], displayId: 3 });
+  c.tick(0, sig);
+  assert.deepEqual(bounds.at(-1), { x: -864, y: 366, width: 192, height: 250 });
+});
+
+test('walking with uneven frame times keeps bounds whole numbers and the size fixed', () => {
+  const { c, bounds } = setup({ state: 'walk', displays: [D1, NEG], displayId: 3 });
+  for (let t = 0; t <= 4000; t += 7.3) c.tick(t, sig);
+  assert.ok(bounds.length > 100);
+  for (const b of bounds) {
+    assert.ok([b.x, b.y].every(Number.isInteger), JSON.stringify(b));
+    assert.deepEqual([b.width, b.height], [192, 250]);
+  }
+});

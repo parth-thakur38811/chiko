@@ -52,3 +52,14 @@ test('gives up after 20s of a stuck busy cursor until the cursor is normal again
   at(g, 61000, true);
   assert.equal(at(g, 61400, true), true);
 });
+
+test('says when it gave up on a stuck busy cursor, until the cursor is normal again', () => {
+  const g = createThinkingGate();
+  at(g, 0, true);
+  at(g, 400, true);
+  assert.equal(g.gaveUp(), false);
+  assert.equal(at(g, 20400, true), false);
+  assert.equal(g.gaveUp(), true);
+  at(g, 20600, false);
+  assert.equal(g.gaveUp(), false);
+});

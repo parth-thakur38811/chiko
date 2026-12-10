@@ -5,6 +5,10 @@
   "description": "Blip, a cute blue box-robot desktop pet that lives on your Windows taskbar.",
   "main": "src/main/main.js",
   "license": "MIT",
+  "author": "Blip contributors",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/**/*.test.js\"",
@@ -36,6 +40,9 @@
         "nsis",
         "portable"
       ]
+    },
+    "nsis": {
+      "include": "build/installer.nsh"
     }
   }
 }

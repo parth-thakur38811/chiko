@@ -94,3 +94,32 @@ test('stop() prevents further calls', async () => {
   await sleep(400);
   assert.equal(w.calls.length, 0);
 });
+
+test('keeps working when the folder is deleted and made again', async () => {
+  const dir = path.join(tmp(), 'Screenshots');
+  fs.mkdirSync(dir);
+  const w = start(dir);
+  await sleep(150);
+  fs.rmSync(dir, { recursive: true });
+  await sleep(200);
+  fs.mkdirSync(dir); // must not fail: Blip may not keep the deleted folder busy
+  await sleep(250);
+  fs.writeFileSync(path.join(dir, 'after.png'), 'x');
+  const fired = await waitFor(() => w.calls.length > 0);
+  w.stop();
+  assert.equal(fired, true);
+  assert.equal(w.calls.length, 1);
+});
+
+test('fires for the screenshot that creates a missing folder', async () => {
+  const dir = path.join(tmp(), 'Screenshots');
+  const w = start(dir);
+  await sleep(150);
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'first-ever.png'), 'x'); // lands before the watch starts
+  const fired = await waitFor(() => w.calls.length > 0);
+  await sleep(200);
+  w.stop();
+  assert.equal(fired, true);
+  assert.equal(w.calls.length, 1);
+});

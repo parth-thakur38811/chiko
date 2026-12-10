@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const { BrowserWindow } = require('electron');
+const { hardenWindow } = require('./hardenWindow');
 
 // The page says when its 150 ms fade has ended; this is only the fallback if it never does.
 const FLASH_TIMEOUT_MS = 1000;
@@ -37,6 +38,7 @@ function createFlashWindow() {
   });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true);
+  hardenWindow(win);
   win.loadFile(path.join(__dirname, '..', 'renderer', 'flash.html'));
   win.once('ready-to-show', () => win.showInactive());
 

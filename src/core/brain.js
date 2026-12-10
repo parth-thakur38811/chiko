@@ -29,8 +29,11 @@ const RAPID_WINDOW_MS = 2000;
 
 // States that block click reactions and menu tricks.
 const BLOCKS_EVENTS = new Set(['hidden', 'held', 'falling', 'camera', 'think', 'landing']);
-// States that block a screenshot's camera.
+// States that hold a screenshot's camera back until the pet is visible and on the ground.
 const BLOCKS_CAMERA = new Set(['hidden', 'held', 'falling']);
+// How long a held-back screenshot still gets its camera. Win+Shift+S puts a full-screen
+// overlay in front (which hides the pet) and the snip arrives just as it closes.
+const HOLD_SCREENSHOT_MS = 3000;
 
 function createBrain({ random = Math.random } = {}) {
   const between = ([min, max]) => min + random() * (max - min);
@@ -43,6 +46,7 @@ function createBrain({ random = Math.random } = {}) {
   let clicks = [];
   let wasThinking = false;
   let wasLifted = false; // held or falling on the previous tick
+  let heldShotAt = null; // a screenshot that arrived while the camera was blocked
 
   function startAction(name, nowMs) {
     action = { name, since: nowMs, until: nowMs + DURATIONS[name], flashed: false };
@@ -84,7 +88,12 @@ function createBrain({ random = Math.random } = {}) {
     }
 
     if (action && nowMs >= action.until) action = null;
-    if (thinkingEnded && !(action && action.name === 'camera')) startAction('gotIt', nowMs);
+    if (heldShotAt !== null) {
+      if (nowMs - heldShotAt <= HOLD_SCREENSHOT_MS) startAction('camera', nowMs);
+      heldShotAt = null;
+    }
+    // No light bulb when thinking stopped because the app hung (the gate gave up).
+    if (thinkingEnded && !inputs.thinkingGaveUp && !(action && action.name === 'camera')) startAction('gotIt', nowMs);
 
     if (action && action.name === 'camera') {
       const flash = !action.flashed && nowMs - action.since >= CAMERA_FLASH_AT;
@@ -120,7 +129,8 @@ function createBrain({ random = Math.random } = {}) {
   function event(nowMs, type) {
     const state = current.state;
     if (type === 'screenshot') {
-      if (!BLOCKS_CAMERA.has(state)) startAction('camera', nowMs);
+      if (BLOCKS_CAMERA.has(state)) heldShotAt = nowMs;
+      else startAction('camera', nowMs);
       return;
     }
     if (BLOCKS_EVENTS.has(state)) return;

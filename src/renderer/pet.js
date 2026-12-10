@@ -17,9 +17,11 @@
   // 24 animation frames a second (film rate) is plenty for a cartoon, and costs a fraction of
   // repainting at the display's own rate (see frameClock.js).
   const ANIMATION_FPS = 24;
+  const SLEEP_FPS = 8; // the snooze and the floating Z's are slow; fewer repaints while away
   const clock = window.BlipFrameClock.createFrameClock({
     getAnimations: () => document.getAnimations(),
     isPaused: () => stage.dataset.state === 'hidden',
+    minFrameMs: () => (stage.dataset.state === 'sleep' ? 1000 / SLEEP_FPS : 0),
   });
   setInterval(clock.tick, 1000 / ANIMATION_FPS);
 
@@ -85,20 +87,27 @@
     }
   });
 
+  // Ends a press exactly once, however it ends. A drag always ends with dragEnd, or the
+  // pet would stay stuck to the cursor.
   function finish(e, cancelled) {
     if (!press) return;
-    if (dragging) api.dragEnd();
-    else if (!cancelled) api.click();
-    try { stage.releasePointerCapture(press.id); } catch { /* already released */ }
+    const { id } = press;
+    const wasDragging = dragging;
     press = null;
     dragging = false;
+    if (wasDragging) api.dragEnd();
+    else if (!cancelled) api.click();
+    try { stage.releasePointerCapture(id); } catch { /* already released */ }
     setOver(isPet(e.clientX, e.clientY));
   }
   stage.addEventListener('pointerup', (e) => finish(e, false));
   stage.addEventListener('pointercancel', (e) => finish(e, true));
+  // e.g. a menu or another window took the mouse mid-drag, so no pointerup will come.
+  stage.addEventListener('lostpointercapture', (e) => finish(e, true));
 
   document.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    if (press) return; // no menu mid-press: it would swallow the release
     if (e.target.closest && e.target.closest('.hit')) api.contextMenu();
   });
 

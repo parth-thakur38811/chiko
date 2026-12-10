@@ -55,3 +55,14 @@ test('an animation with no current time yet starts from zero', () => {
   clock.tick();
   assert.equal(fresh.currentTime, 20);
 });
+
+test('a minimum frame time skips ticks that come too soon (slow frames while asleep)', () => {
+  const a = fakeAnimation(0);
+  let t = 1000;
+  const clock = createFrameClock({ getAnimations: () => [a], now: () => t, minFrameMs: () => 125 });
+  t += 42; clock.tick();
+  t += 42; clock.tick();
+  assert.equal(a.currentTime, 0);
+  t += 42; clock.tick();
+  assert.equal(a.currentTime, 126);
+});

@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { app, screen, ipcMain, powerMonitor, Menu, Tray, nativeImage } = require('electron');
+const { app, screen, powerMonitor, Menu, Tray, nativeImage } = require('electron');
 const { parseArgs } = require('./cliArgs');
 const { createBrain } = require('../core/brain');
 const { SIZES, loadSettings, saveSettings } = require('../core/settings');
@@ -13,6 +13,8 @@ const { createFlashWindow } = require('./flashWindow');
 const { watchScreenshotFolder } = require('./screenshotFolderWatcher');
 const { createThinkingGate } = require('../core/thinkingGate');
 const { createDeduper, createClipboardTracker } = require('../core/screenshotRules');
+const { createFullscreenGate } = require('../core/fullscreenGate');
+const { LOGIN_ITEM_NAME, loginItemFor } = require('./loginItem');
 
 const args = parseArgs(process.argv);
 const now = () => performance.now();
@@ -20,21 +22,29 @@ const log = (...parts) => {
   if (args.verbose) console.log(new Date().toISOString().slice(11, 23), ...parts);
 };
 
-// Only one Blip at a time: a second launch just exits.
-// A polling loop that fails must not raise Electron's blocking error box (which would
-// freeze the pet): log the first failure of each loop and keep going.
-function every(ms, name, fn) {
+// Runs fn over and over; fn returns how long to wait before its next run. A run that
+// throws must not raise Electron's blocking error box (which would freeze the pet): log
+// the first failure of each loop and keep going. Returns a function that runs it now.
+function repeat(name, firstDelayMs, fn) {
   let reported = false;
-  return setInterval(() => {
+  let timer = null;
+  const run = () => {
+    clearTimeout(timer);
+    let next = firstDelayMs;
     try {
-      fn();
+      next = fn();
     } catch (err) {
       if (!reported) console.error('[blip]', name, 'failed:', err);
       reported = true;
     }
-  }, ms);
+    timer = setTimeout(run, next);
+  };
+  timer = setTimeout(run, firstDelayMs);
+  return run;
 }
+const every = (ms, name, fn) => repeat(name, ms, () => { fn(); return ms; });
 
+// Only one Blip at a time: a second launch just exits.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -44,7 +54,18 @@ if (!app.requestSingleInstanceLock()) {
 function start() {
   const settingsFile = path.join(app.getPath('userData'), 'settings.json');
   const settings = loadSettings(settingsFile);
-  const save = () => saveSettings(settingsFile, settings);
+  const save = () => {
+    if (!saveSettings(settingsFile, settings)) console.error('[blip] could not save', settingsFile);
+  };
+  // "Start with Windows" mirrors what Windows will really do (the entry may have been
+  // removed in Task Manager, or point at another copy of Blip).
+  const loginItem = loginItemFor({
+    isPackaged: app.isPackaged,
+    execPath: process.execPath,
+    appPath: app.getAppPath(),
+    portableExe: process.env.PORTABLE_EXECUTABLE_FILE,
+  });
+  settings.startWithWindows = app.getLoginItemSettings(loginItem).executableWillLaunchAtLogin;
 
   const win = createPetWindow(SIZES[settings.size]);
   const win32 = createWin32();
@@ -59,7 +80,10 @@ function start() {
   let hovered = false;
   let idleSec = 0;
   let thinking = false;
+  let thinkingGaveUp = false;
   let hidden = false;
+  const handle = win.getNativeWindowHandle();
+  const petHwnd = Number(handle.length >= 8 ? handle.readBigUInt64LE(0) : handle.readUInt32LE(0));
 
   const controller = createPetController({
     brain: createBrain(),
@@ -109,8 +133,7 @@ function start() {
         break;
       case 'startWithWindows':
         settings.startWithWindows = value;
-        // Unpackaged (npm start), Windows must launch electron.exe with this app's folder.
-        app.setLoginItemSettings({ openAtLogin: value, args: app.isPackaged ? [] : [app.getAppPath()] });
+        app.setLoginItemSettings({ openAtLogin: value, name: LOGIN_ITEM_NAME, ...loginItem });
         break;
       case 'quit':
         app.quit();
@@ -123,28 +146,46 @@ function start() {
   }
   rebuildMenu();
 
-  // ---- Renderer messages ----
+  // ---- Renderer messages (only from the pet's own page) ----
+  // Interactions tick at once: while asleep or hidden the tick loop runs slowly.
   win.once('ready-to-show', () => win.showInactive());
-  ipcMain.on('pet:ready', () => controller.resend());
-  ipcMain.on('pet:set-ignore', (_e, ignore) => win.setIgnoreMouseEvents(ignore, { forward: true }));
-  ipcMain.on('pet:hover', (_e, isOver) => { hovered = isOver; });
-  ipcMain.on('pet:drag-start', () => controller.startDrag());
-  ipcMain.on('pet:drag-end', () => {
+  const ipc = win.webContents.ipc;
+  ipc.on('pet:ready', () => controller.resend());
+  ipc.on('pet:set-ignore', (_e, ignore) => win.setIgnoreMouseEvents(ignore, { forward: true }));
+  ipc.on('pet:hover', (_e, isOver) => {
+    hovered = isOver;
+    tickNow();
+  });
+  ipc.on('pet:drag-start', () => {
+    controller.startDrag();
+    tickNow();
+  });
+  ipc.on('pet:drag-end', () => {
     controller.endDrag();
     if (settings.displayId !== controller.getDisplayId()) {
       settings.displayId = controller.getDisplayId();
       save();
     }
   });
-  ipcMain.on('pet:click', () => controller.event(now(), 'click'));
-  ipcMain.on('pet:context-menu', () => menu.popup({ window: win }));
+  ipc.on('pet:click', () => {
+    controller.event(now(), 'click');
+    tickNow();
+  });
+  ipc.on('pet:context-menu', () => menu.popup({ window: win }));
 
   // ---- Windows detectors ----
   const gate = createThinkingGate();
-  every(200, 'busy-cursor check', () => { thinking = gate.update(now(), win32.isCursorBusy()); });
-  // Our own full-screen flash must not count as "a full-screen app is running".
-  every(2000, 'full-screen check', () => {
-    if (!flashWindow.isShowing()) hidden = win32.isFullscreenAppActive();
+  every(200, 'busy-cursor check', () => {
+    thinking = gate.update(now(), win32.isCursorBusy());
+    thinkingGaveUp = gate.gaveUp();
+  });
+  // Full screen on the pet's monitor hides it, after two checks in a row (a snipping
+  // overlay comes and goes). Our own full-screen flash doesn't count.
+  const fullscreenGate = createFullscreenGate();
+  every(1000, 'full-screen check', () => {
+    if (flashWindow.isShowing()) return;
+    hidden = fullscreenGate.update(win32.isFullscreenAppActive(petHwnd));
+    if (hidden) hovered = false; // no mouseleave reaches a hidden window
   });
 
   // ---- Screenshots: a new file in the Screenshots folder, or a bare image on the clipboard ----
@@ -153,6 +194,8 @@ function start() {
     const t = now();
     if (!dedupe.shouldFire(t)) return;
     log('screenshot via', source);
+    // A snip usually lands just as its full-screen overlay closes: look again now.
+    if (hidden && !flashWindow.isShowing() && !win32.isFullscreenAppActive(petHwnd)) hidden = fullscreenGate.update(false);
     controller.event(t, 'screenshot');
   };
   const clipboardTracker = createClipboardTracker({
@@ -160,19 +203,22 @@ function start() {
     getFormats: win32.getClipboardFormats,
   });
   every(500, 'clipboard check', () => { if (clipboardTracker.poll()) onScreenshot('clipboard'); });
-  const screenshotsDir = args.screenshotsDir ?? path.join(app.getPath('pictures'), 'Screenshots');
+  const screenshotsDir = args.screenshotsDir ?? win32.getScreenshotsFolder() ?? path.join(app.getPath('pictures'), 'Screenshots');
   const stopWatching = watchScreenshotFolder({ folder: screenshotsDir, onShot: () => onScreenshot('file') });
   app.on('will-quit', stopWatching);
   log('watching', screenshotsDir);
 
   // ---- Loops ----
   every(1000, 'idle check', () => { idleSec = powerMonitor.getSystemIdleTime(); });
-  every(16, 'tick', () => {
-    const { snapshot, display } = controller.tick(now(), { thinking, idleSec, hidden, hovered });
+  // About 60 ticks a second; 4 while asleep or hidden, when nothing moves.
+  const QUIET_STATES = new Set(['sleep', 'hidden']);
+  const tickNow = repeat('tick', 16, () => {
+    const { snapshot, display } = controller.tick(now(), { thinking, thinkingGaveUp, idleSec, hidden, hovered });
     if (snapshot.flash) {
       log('flash on display', display.id);
       flashWindow.flash(display);
     }
+    return QUIET_STATES.has(snapshot.state) ? 250 : 16;
   });
   setInterval(() => {
     if (!win.isDestroyed()) win.setAlwaysOnTop(true, 'screen-saver');

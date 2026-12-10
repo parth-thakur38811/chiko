@@ -3,6 +3,7 @@
 const path = require('node:path');
 const { BrowserWindow } = require('electron');
 const { windowSizeFor } = require('../core/motion');
+const { hardenWindow } = require('./hardenWindow');
 
 // A small, frameless, transparent, always-on-top window that never takes focus.
 // It ignores the mouse (but still gets mouse-move events) until the pointer is
@@ -32,6 +33,7 @@ function createPetWindow(sizePx) {
   });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true, { forward: true });
+  hardenWindow(win);
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   return win;
 }

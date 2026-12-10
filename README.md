@@ -37,7 +37,10 @@ out a camera when you take a screenshot.
 Download from the [Releases](../../releases) page:
 
 - `Blip Setup <version>.exe` installs Blip for your user (no admin needed).
-- `Blip <version>.exe` is portable: run it from anywhere, nothing is installed.
+  Uninstalling also removes its *Start with Windows* entry.
+- `Blip <version>.exe` is portable: run it from anywhere, without installing. It
+  still saves its settings in `%APPDATA%\Blip`, and *Start with Windows* adds a
+  startup entry that points at the exe, so keep the exe where it is.
 
 The builds are not code-signed yet, so Windows SmartScreen may warn the first time.
 Choose **More info → Run anyway**.
@@ -69,10 +72,11 @@ already exposes:
 - **Thinking** looks at the shape of the mouse cursor, 5 times a second. It reacts
   to the system busy cursor and the "app starting" cursor. Work that shows no busy
   cursor isn't noticed. Most web pages loading in a browser fall into that group,
-  since browsers show a spinner in the tab instead.
+  since browsers show a spinner in the tab instead. If the busy cursor never goes
+  away (a frozen app), Blip stops thinking after 20 seconds.
 - **Screenshots** are noticed two ways, and either one triggers the camera:
-  - a new image appears in your `Pictures\Screenshots` folder. That's where Win+PrtScn
-    and the Snipping Tool save by default.
+  - a new image appears in your Screenshots folder (`Pictures\Screenshots` unless
+    you've moved it). That's where Win+PrtScn and the Snipping Tool save by default.
   - the clipboard gets an image with no text or HTML alongside it. That's what
     PrtScn and Win+Shift+S produce. An image copied from a web page or a document
     carries HTML or text too, so it doesn't count.
@@ -80,9 +84,11 @@ already exposes:
   A screenshot that is neither saved to that folder nor copied to the clipboard isn't
   noticed. Some third-party tools save elsewhere; point Blip at their folder with
   `--screenshots-dir`.
-- **Full screen** means the window in front covers its whole monitor (a maximized
-  window doesn't count), or Windows reports an exclusive full-screen game or
-  presentation mode.
+- **Full screen** means the window in front covers the whole monitor Blip is on (a
+  maximized window doesn't count), or Windows reports an exclusive full-screen game
+  or presentation mode. It's checked every second, and Blip hides after two checks in
+  a row, so the brief full-screen overlay of Win+Shift+S doesn't make it vanish. A
+  screenshot taken while Blip is hidden still gets its camera when Blip comes back.
 
 ## Privacy
 
@@ -100,7 +106,7 @@ already exposes:
 | `--verbose` | Logs every state change and the window position to the console. |
 | `--capturable` | Lets screen capture see Blip for this run (for recording a GIF). |
 | `--stay-put` | No walking for this run; tricks still happen. |
-| `--screenshots-dir=PATH` | Watch this folder for new screenshots instead of `Pictures\Screenshots`. |
+| `--screenshots-dir=PATH` | Watch this folder for new screenshots instead of your Screenshots folder. |
 
 From source, pass flags after `--`, for example `npm start -- --verbose`.
 

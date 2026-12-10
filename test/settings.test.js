@@ -44,3 +44,16 @@ test('save then load round-trips, creating the directory', () => {
   assert.deepEqual(loadSettings(file), s);
   assert.equal(fs.existsSync(file + '.tmp'), false);
 });
+
+test('a file saved with a byte-order mark still loads (PowerShell, old Notepad)', () => {
+  assert.deepEqual(loadSettings(tmpFile('\uFEFF{"size":"large","stayPut":true}')), { ...DEFAULTS, size: 'large', stayPut: true });
+});
+
+test('saving reports true, and a save that cannot be written reports false instead of throwing', () => {
+  const ok = tmpFile();
+  assert.equal(saveSettings(ok, DEFAULTS), true);
+  const blocked = tmpFile();
+  fs.mkdirSync(blocked); // a folder sits where the file should go
+  assert.equal(saveSettings(blocked, DEFAULTS), false);
+  assert.equal(fs.existsSync(blocked + '.tmp'), false);
+});

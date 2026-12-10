@@ -28,18 +28,28 @@ function sanitize(raw) {
 
 function loadSettings(filePath) {
   try {
-    return sanitize(JSON.parse(fs.readFileSync(filePath, 'utf8')));
+    // Strip a byte-order mark: PowerShell and older Notepad write one, and JSON.parse
+    // rejects it, which would reset every setting.
+    return sanitize(JSON.parse(fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '')));
   } catch {
     return { ...DEFAULTS };
   }
 }
 
 // Write to a temp file and rename, so a crash mid-write never leaves a half file.
+// Returns false instead of throwing when the file can't be written (locked, disk full):
+// a throw in the main process would raise Electron's blocking error box.
 function saveSettings(filePath, settings) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const tmp = filePath + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(sanitize(settings), null, 2));
-  fs.renameSync(tmp, filePath);
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(tmp, JSON.stringify(sanitize(settings), null, 2));
+    fs.renameSync(tmp, filePath);
+    return true;
+  } catch {
+    try { fs.unlinkSync(tmp); } catch { /* never written */ }
+    return false;
+  }
 }
 
 module.exports = { SIZES, DEFAULTS, loadSettings, saveSettings };

@@ -11,14 +11,20 @@
 
   // getAnimations: () => Animation[] (document.getAnimations in the page).
   // isPaused: () => boolean; while true nothing moves, and no time is made up later.
-  function createFrameClock({ getAnimations, isPaused = () => false, now = () => performance.now() }) {
+  // minFrameMs: () => number; ticks closer together than this are skipped (fewer
+  // repaints for slow scenes, such as sleeping).
+  function createFrameClock({ getAnimations, isPaused = () => false, minFrameMs = () => 0, now = () => performance.now() }) {
     let last = now();
     return {
       tick() {
         const t = now();
+        if (isPaused()) {
+          last = t;
+          return;
+        }
         const dt = t - last;
+        if (dt < minFrameMs()) return;
         last = t;
-        if (isPaused()) return;
         for (const animation of getAnimations()) {
           if (animation.playState !== 'paused') animation.pause();
           const current = animation.currentTime || 0;

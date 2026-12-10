@@ -34,7 +34,8 @@ function createThinkingGate({ onDelayMs = 400, offDelayMs = 500, minMs = 1500, m
     return thinkingSince !== null;
   }
 
-  return { update };
+  // True while thinking is off only because the cursor has been stuck busy too long.
+  return { update, gaveUp: () => gaveUp };
 }
 
 module.exports = { createThinkingGate };

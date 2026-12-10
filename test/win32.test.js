@@ -8,6 +8,7 @@ test('off Windows every detector is a harmless stub', () => {
   assert.equal(w.isFullscreenAppActive(), false);
   assert.equal(w.getClipboardSequence(), 0);
   assert.deepEqual(w.getClipboardFormats(), []);
+  assert.equal(w.getScreenshotsFolder(), null);
 });
 
 test('on Windows the real detectors answer without throwing', { skip: process.platform !== 'win32' }, () => {
@@ -15,11 +16,12 @@ test('on Windows the real detectors answer without throwing', { skip: process.pl
   assert.equal(typeof w.isCursorBusy(), 'boolean');
   assert.equal(typeof w.isFullscreenAppActive(), 'boolean');
   const seq = w.getClipboardSequence();
-  assert.equal(typeof seq, 'number');
-  assert.ok(seq > 0, 'Windows always has a clipboard sequence number');
+  assert.ok(Number.isInteger(seq) && seq >= 0, String(seq)); // 0 in a session with no clipboard (CI, services)
   const formats = w.getClipboardFormats();
   assert.ok(Array.isArray(formats));
   for (const name of formats) assert.ok(['image/png', 'text/plain', 'text/html', 'text/rtf'].includes(name), name);
+  const shots = w.getScreenshotsFolder();
+  assert.ok(typeof shots === 'string' && /^[A-Za-z]:\\/.test(shots), String(shots));
 });
 
 const { judgeFullscreen } = require('../src/main/win32');
@@ -52,4 +54,11 @@ test('exclusive D3D full screen and presentation mode count whatever is in front
   assert.equal(judgeFullscreen({ quns: 3, foreground: null }), true);
   assert.equal(judgeFullscreen({ quns: 4, foreground: null }), true);
   assert.equal(judgeFullscreen({ quns: 5, foreground: null }), false);
+});
+
+test('a full-screen app on another monitor does not hide the pet', () => {
+  const other = { left: 1920, top: 0, right: 3840, bottom: 1080 };
+  const onOther = { rect: other, monitor: other, className: 'Chrome_WidgetWin_1', maximized: false };
+  assert.equal(judgeFullscreen({ quns: 1, foreground: onOther, petMonitor: monitor }), false);
+  assert.equal(judgeFullscreen({ quns: 1, foreground: app({ left: 0, top: 0, right: 1920, bottom: 1080 }), petMonitor: monitor }), true);
 });
