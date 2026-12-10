@@ -8,6 +8,11 @@ const { SIZES, loadSettings, saveSettings } = require('../core/settings');
 const { createPetController } = require('./petController');
 const { createPetWindow } = require('./petWindow');
 const { buildMenuTemplate } = require('./menu');
+const { createWin32 } = require('./win32');
+const { createFlashWindow } = require('./flashWindow');
+const { watchScreenshotFolder } = require('./screenshotFolderWatcher');
+const { createThinkingGate } = require('../core/thinkingGate');
+const { createDeduper, createClipboardTracker } = require('../core/screenshotRules');
 
 const args = parseArgs(process.argv);
 const now = () => performance.now();
@@ -16,6 +21,20 @@ const log = (...parts) => {
 };
 
 // Only one Blip at a time: a second launch just exits.
+// A polling loop that fails must not raise Electron's blocking error box (which would
+// freeze the pet): log the first failure of each loop and keep going.
+function every(ms, name, fn) {
+  let reported = false;
+  return setInterval(() => {
+    try {
+      fn();
+    } catch (err) {
+      if (!reported) console.error('[blip]', name, 'failed:', err);
+      reported = true;
+    }
+  }, ms);
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -28,11 +47,19 @@ function start() {
   const save = () => saveSettings(settingsFile, settings);
 
   const win = createPetWindow(SIZES[settings.size]);
-  const applyCaptureProtection = () => win.setContentProtection(settings.hideFromCapture && !args.capturable);
+  const win32 = createWin32();
+  const flashWindow = createFlashWindow();
+  const applyCaptureProtection = () => {
+    const hide = settings.hideFromCapture && !args.capturable;
+    win.setContentProtection(hide);
+    flashWindow.setHideFromCapture(hide);
+  };
   applyCaptureProtection();
 
   let hovered = false;
   let idleSec = 0;
+  let thinking = false;
+  let hidden = false;
 
   const controller = createPetController({
     brain: createBrain(),
@@ -40,6 +67,8 @@ function start() {
     sizePx: SIZES[settings.size],
     displayId: settings.displayId,
     stayPut: settings.stayPut || args.stayPut,
+    // Always setBounds, never setPosition: at 125% scaling setPosition grows the window
+    // by a pixel or two on every call (an Electron rounding bug).
     setBounds: (bounds) => win.setBounds(bounds),
     setVisible: (visible) => (visible ? win.showInactive() : win.hide()),
     send: (channel, payload) => {
@@ -110,11 +139,41 @@ function start() {
   ipcMain.on('pet:click', () => controller.event(now(), 'click'));
   ipcMain.on('pet:context-menu', () => menu.popup({ window: win }));
 
+  // ---- Windows detectors ----
+  const gate = createThinkingGate();
+  every(200, 'busy-cursor check', () => { thinking = gate.update(now(), win32.isCursorBusy()); });
+  // Our own full-screen flash must not count as "a full-screen app is running".
+  every(2000, 'full-screen check', () => {
+    if (!flashWindow.isShowing()) hidden = win32.isFullscreenAppActive();
+  });
+
+  // ---- Screenshots: a new file in the Screenshots folder, or a bare image on the clipboard ----
+  const dedupe = createDeduper();
+  const onScreenshot = (source) => {
+    const t = now();
+    if (!dedupe.shouldFire(t)) return;
+    log('screenshot via', source);
+    controller.event(t, 'screenshot');
+  };
+  const clipboardTracker = createClipboardTracker({
+    getSequence: win32.getClipboardSequence,
+    getFormats: win32.getClipboardFormats,
+  });
+  every(500, 'clipboard check', () => { if (clipboardTracker.poll()) onScreenshot('clipboard'); });
+  const screenshotsDir = args.screenshotsDir ?? path.join(app.getPath('pictures'), 'Screenshots');
+  const stopWatching = watchScreenshotFolder({ folder: screenshotsDir, onShot: () => onScreenshot('file') });
+  app.on('will-quit', stopWatching);
+  log('watching', screenshotsDir);
+
   // ---- Loops ----
-  setInterval(() => { idleSec = powerMonitor.getSystemIdleTime(); }, 1000);
-  setInterval(() => {
-    controller.tick(now(), { thinking: false, idleSec, hidden: false, hovered });
-  }, 16);
+  every(1000, 'idle check', () => { idleSec = powerMonitor.getSystemIdleTime(); });
+  every(16, 'tick', () => {
+    const { snapshot, display } = controller.tick(now(), { thinking, idleSec, hidden, hovered });
+    if (snapshot.flash) {
+      log('flash on display', display.id);
+      flashWindow.flash(display);
+    }
+  });
   setInterval(() => {
     if (!win.isDestroyed()) win.setAlwaysOnTop(true, 'screen-saver');
   }, 5000);

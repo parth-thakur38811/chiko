@@ -3,7 +3,7 @@
 
 html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; user-select: none; }
 
-.stage { position: relative; --size: 96px; width: calc(var(--size) * 3); height: calc(var(--size) * 3); }
+.stage { position: relative; --size: 96px; width: calc(var(--size) * 2); height: calc(var(--size) * 2.6); overflow: hidden; } /* = windowSizeFor() */
 #stage { width: 100vw; height: 100vh; }
 
 .pet, .fx {

@@ -51,19 +51,19 @@ function ticks(c, from, to, step = 20) {
 test('starts on the ground at the center of the saved display', () => {
   const { c, bounds } = setup();
   c.tick(0, sig);
-  assert.deepEqual(bounds.at(-1), { x: 816, y: 744, width: 288, height: 288 });
+  assert.deepEqual(bounds.at(-1), { x: 864, y: 782, width: 192, height: 250 });
 });
 
 test('walk moves right about 40 px/s at 96 px', () => {
   const { c, bounds } = setup({ state: 'walk' });
   ticks(c, 0, 1000);
-  assert.ok(Math.abs(bounds.at(-1).x - 856) <= 1, `x was ${bounds.at(-1).x}`);
+  assert.ok(Math.abs(bounds.at(-1).x - 904) <= 1, `x was ${bounds.at(-1).x}`);
 });
 
 test('speed scales with size', () => {
   const { c, bounds } = setup({ state: 'walk', sizePx: 128 });
   ticks(c, 0, 1000);
-  assert.ok(Math.abs(bounds.at(-1).x - 821) <= 1, `x was ${bounds.at(-1).x}`);
+  assert.ok(Math.abs(bounds.at(-1).x - 885) <= 1, `x was ${bounds.at(-1).x}`);
 });
 
 test('turnAround flips facing and sends pet:config', () => {
@@ -72,7 +72,7 @@ test('turnAround flips facing and sends pet:config', () => {
   brain.turnAround = true;
   ticks(c, 20, 1020);
   assert.deepEqual(sent.filter(([ch]) => ch === 'pet:config').at(-1), ['pet:config', { sizePx: 96, facing: 'left' }]);
-  assert.ok(bounds.at(-1).x < 816, 'walked left');
+  assert.ok(bounds.at(-1).x < 864, 'walked left');
 });
 
 test('drag follows the cursor with the grab offset; release in the air falls and lands on the ground', () => {
@@ -83,14 +83,14 @@ test('drag follows the cursor with the grab offset; release in the air falls and
   screen.cursor = { x: 700, y: 500 };
   c.tick(20, sig);
   assert.equal(brain.inputs.at(-1).held, true);
-  assert.deepEqual(bounds.at(-1), { x: 556, y: 244, width: 288, height: 288 });
+  assert.deepEqual(bounds.at(-1), { x: 604, y: 282, width: 192, height: 250 });
   c.endDrag();
   c.tick(40, sig);
   assert.equal(brain.inputs.at(-1).held, false);
   assert.equal(brain.inputs.at(-1).onGround, false);
   ticks(c, 60, 2000);
   assert.equal(brain.inputs.at(-1).onGround, true);
-  assert.equal(bounds.at(-1).y, 744);
+  assert.equal(bounds.at(-1).y, 782);
 });
 
 test('release over the taskbar snaps to the ground', () => {
@@ -103,7 +103,7 @@ test('release over the taskbar snaps to the ground', () => {
   c.endDrag();
   c.tick(40, sig);
   assert.equal(brain.inputs.at(-1).onGround, true);
-  assert.equal(bounds.at(-1).y, 744);
+  assert.equal(bounds.at(-1).y, 782);
 });
 
 test('release on another display adopts it', () => {
@@ -116,17 +116,17 @@ test('release on another display adopts it', () => {
   c.endDrag();
   ticks(c, 40, 2000);
   assert.equal(c.getDisplayId(), 2);
-  assert.equal(bounds.at(-1).y, 1040 - 288);
+  assert.equal(bounds.at(-1).y, 1040 - 250);
 });
 
 test('display removed: the pet moves to the primary display ground', () => {
   const { c, screen, bounds } = setup({ displays: [D1, D2], displayId: 2 });
   c.tick(0, sig);
-  assert.equal(bounds.at(-1).x, 2880 - 144);
+  assert.equal(bounds.at(-1).x, 2880 - 96);
   screen.displays = [D1];
   c.tick(20, sig);
   assert.equal(c.getDisplayId(), 1);
-  assert.deepEqual(bounds.at(-1), { x: 816, y: 744, width: 288, height: 288 });
+  assert.deepEqual(bounds.at(-1), { x: 864, y: 782, width: 192, height: 250 });
 });
 
 test('taskbar height change moves the ground', () => {
@@ -134,7 +134,7 @@ test('taskbar height change moves the ground', () => {
   c.tick(0, sig);
   screen.displays = [d(1, 0, 0, 1920, 1080, { x: 0, y: 0, width: 1920, height: 1000 })];
   c.tick(20, sig);
-  assert.equal(bounds.at(-1).y, 1000 - 288);
+  assert.equal(bounds.at(-1).y, 1000 - 250);
 });
 
 test('setBounds always gets integer x/y and the same width/height', () => {
@@ -143,8 +143,8 @@ test('setBounds always gets integer x/y and the same width/height', () => {
   assert.ok(bounds.length > 50);
   for (const b of bounds) {
     assert.ok(Number.isInteger(b.x) && Number.isInteger(b.y), JSON.stringify(b));
-    assert.equal(b.width, 288);
-    assert.equal(b.height, 288);
+    assert.equal(b.width, 192);
+    assert.equal(b.height, 250);
   }
 });
 

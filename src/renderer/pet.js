@@ -14,6 +14,15 @@
     stage.dataset.state = state;
   });
 
+  // 24 animation frames a second (film rate) is plenty for a cartoon, and costs a fraction of
+  // repainting at the display's own rate (see frameClock.js).
+  const ANIMATION_FPS = 24;
+  const clock = window.BlipFrameClock.createFrameClock({
+    getAnimations: () => document.getAnimations(),
+    isPaused: () => stage.dataset.state === 'hidden',
+  });
+  setInterval(clock.tick, 1000 / ANIMATION_FPS);
+
   api.onConfig(({ sizePx, facing }) => {
     stage.style.setProperty('--size', sizePx + 'px');
     stage.dataset.facing = facing;

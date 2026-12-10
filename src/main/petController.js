@@ -1,7 +1,7 @@
 'use strict';
 
 const { computeGround, displayAt, displayById } = require('../core/ground');
-const { stepWalk, stepFall, windowBoundsFor } = require('../core/motion');
+const { stepWalk, stepFall, windowBoundsFor, windowSizeFor } = require('../core/motion');
 
 const BASE_SIZE = 96;
 const BASE_SPEED = 40; // px/s at the base size
@@ -42,7 +42,7 @@ function createPetController({ brain, screen, setBounds, setVisible, send, sizeP
   }
 
   function placeWindow() {
-    const b = windowBoundsFor({ x, feetY }, 3 * size);
+    const b = windowBoundsFor({ x, feetY }, windowSizeFor(size));
     if (!lastBounds || b.x !== lastBounds.x || b.y !== lastBounds.y || b.width !== lastBounds.width) {
       lastBounds = b;
       setBounds(b);

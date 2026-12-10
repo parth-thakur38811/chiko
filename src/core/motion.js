@@ -18,14 +18,21 @@ function stepFall({ y, vy }, { dtMs, groundY, gravity = 2400 }) {
   return { y: nextY, vy: nextVy, landed: false };
 }
 
-// The pet's feet sit at the bottom center of a square window.
-function windowBoundsFor({ x, feetY }, winSize) {
+// The pet window: 2x the pet height wide (the camera held out to either side) and
+// 2.6x tall (the jump lifts the pet 1.5x its height). Every pixel of a transparent
+// window is redrawn each animation frame, so it is kept no bigger than that.
+function windowSizeFor(sizePx) {
+  return { width: Math.round(2 * sizePx), height: Math.round(2.6 * sizePx) };
+}
+
+// Feet at the bottom center of the window.
+function windowBoundsFor({ x, feetY }, { width, height }) {
   return {
-    x: Math.round(x - winSize / 2),
-    y: Math.round(feetY - winSize),
-    width: winSize,
-    height: winSize,
+    x: Math.round(x - width / 2),
+    y: Math.round(feetY - height),
+    width,
+    height,
   };
 }
 
-module.exports = { stepWalk, stepFall, windowBoundsFor };
+module.exports = { stepWalk, stepFall, windowBoundsFor, windowSizeFor };

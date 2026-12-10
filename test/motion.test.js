@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stepWalk, stepFall, windowBoundsFor } = require('../src/core/motion');
+const { stepWalk, stepFall, windowBoundsFor, windowSizeFor } = require('../src/core/motion');
 
 const range = { speed: 40, dtMs: 1000, minX: 0, maxX: 1920, halfWidth: 58 };
 
@@ -25,5 +25,11 @@ test('falling past the ground lands on it', () => {
 });
 
 test('window bounds put the feet at the bottom center, rounded to integers', () => {
-  assert.deepEqual(windowBoundsFor({ x: 960.4, feetY: 1032 }, 288), { x: 816, y: 744, width: 288, height: 288 });
+  assert.deepEqual(windowBoundsFor({ x: 960.4, feetY: 1032 }, { width: 192, height: 250 }), { x: 864, y: 782, width: 192, height: 250 });
+});
+
+test('the window is 2x the pet height wide and 2.6x tall: room for the jump and the camera, no more', () => {
+  assert.deepEqual(windowSizeFor(64), { width: 128, height: 166 });
+  assert.deepEqual(windowSizeFor(96), { width: 192, height: 250 });
+  assert.deepEqual(windowSizeFor(128), { width: 256, height: 333 });
 });
