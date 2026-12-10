@@ -17,5 +17,25 @@
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.blip.desktoppet",
+    "productName": "Blip",
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
   }
 }
