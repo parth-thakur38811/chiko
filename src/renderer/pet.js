@@ -1,0 +1,97 @@
+// Pet window renderer: shows the state main sends, blinks, and turns the mouse
+// into hover / click / drag / right-click messages. Only the pet's own shapes
+// (.hit) catch the mouse; everywhere else the window lets clicks through.
+(function () {
+  const stage = document.getElementById('stage');
+  stage.innerHTML = window.BlipSprite.markup;
+  const api = window.petAPI;
+  const DRAG_THRESHOLD_PX = 4;
+
+  api.onState(({ state }) => {
+    // Clearing and re-setting the attribute restarts one-shot animations.
+    stage.dataset.state = '';
+    stage.getBoundingClientRect();
+    stage.dataset.state = state;
+  });
+
+  api.onConfig(({ sizePx, facing }) => {
+    stage.style.setProperty('--size', sizePx + 'px');
+    stage.dataset.facing = facing;
+  });
+
+  (function blink() {
+    setTimeout(() => {
+      stage.classList.add('blink');
+      setTimeout(() => {
+        stage.classList.remove('blink');
+        blink();
+      }, 140);
+    }, 3000 + Math.random() * 3000);
+  })();
+
+  let over = false;
+  let ignoring = true;
+  let press = null; // { x, y, id } while the left button is down on the pet
+  let dragging = false;
+
+  function setIgnore(value) {
+    if (value !== ignoring) {
+      ignoring = value;
+      api.setIgnoreMouse(value);
+    }
+  }
+
+  function setOver(value) {
+    if (value !== over) {
+      over = value;
+      api.hover(value);
+    }
+    setIgnore(!value);
+  }
+
+  const isPet = (clientX, clientY) => {
+    const el = document.elementFromPoint(clientX, clientY);
+    return !!(el && el.closest('.hit'));
+  };
+
+  document.addEventListener('mousemove', (e) => {
+    if (!press) setOver(isPet(e.clientX, e.clientY));
+  });
+  document.addEventListener('mouseleave', () => {
+    if (!press) setOver(false);
+  });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !e.target.closest('.hit')) return;
+    press = { x: e.screenX, y: e.screenY, id: e.pointerId };
+    dragging = false;
+    stage.setPointerCapture(e.pointerId);
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!press || dragging) return;
+    if (Math.hypot(e.screenX - press.x, e.screenY - press.y) > DRAG_THRESHOLD_PX) {
+      dragging = true;
+      api.dragStart();
+    }
+  });
+
+  function finish(e, cancelled) {
+    if (!press) return;
+    if (dragging) api.dragEnd();
+    else if (!cancelled) api.click();
+    try { stage.releasePointerCapture(press.id); } catch { /* already released */ }
+    press = null;
+    dragging = false;
+    setOver(isPet(e.clientX, e.clientY));
+  }
+  stage.addEventListener('pointerup', (e) => finish(e, false));
+  stage.addEventListener('pointercancel', (e) => finish(e, true));
+
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (e.target.closest && e.target.closest('.hit')) api.contextMenu();
+  });
+
+  api.ready();
+})();
