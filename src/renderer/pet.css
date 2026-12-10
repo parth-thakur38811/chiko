@@ -1,0 +1,234 @@
+/* Blip's look. #stage / .stage carries data-state, data-facing and --size (pet height).
+   Durations of one-shot states must equal DURATIONS in src/core/brain.js. */
+
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; user-select: none; }
+
+.stage { position: relative; --size: 96px; width: calc(var(--size) * 3); height: calc(var(--size) * 3); }
+#stage { width: 100vw; height: 100vh; }
+
+.pet, .fx {
+  position: absolute; bottom: 0; left: 50%;
+  width: calc(var(--size) * 1.2); height: var(--size);
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+}
+.pet .hit { pointer-events: auto; cursor: grab; }
+.stage[data-state="held"] .pet .hit { cursor: grabbing; }
+.stage[data-facing="right"] .pet { transform: translateX(-50%) scaleX(-1); }
+
+/* Transform anchors (viewBox units). */
+.rig   { transform-box: view-box; transform-origin: 55px 100px; }
+.torso { transform-box: view-box; transform-origin: 52px 80px; }
+.leg   { transform-box: fill-box; transform-origin: 50% 100%; }
+.arm   { transform-box: view-box; transform-origin: 110px 44px; transform: scale(0); }
+.camera, .burst, .eyes, .eyes-blink, .spiral, .bubble, .bulb, .heart, .z { transform-box: fill-box; transform-origin: center; }
+.camera, .burst, .bubble, .bulb, .heart, .z { opacity: 0; }
+
+/* ---------- Expressions (default: happy) ---------- */
+.eyes-blink > g { display: none; }
+.eyes-happy { display: inline !important; }
+.stage.blink .eyes-blink { transform: scaleY(0.12); }
+
+.stage[data-state="think"] .eyes-happy,
+.stage[data-state="camera"] .eyes-happy,
+.stage[data-state="happy"] .eyes-happy,
+.stage[data-state="dizzy"] .eyes-happy,
+.stage[data-state="held"] .eyes-happy,
+.stage[data-state="falling"] .eyes-happy,
+.stage[data-state="sleep"] .eyes-happy { display: none !important; }
+
+.stage[data-state="think"] .eyes-dots { display: inline; }
+.stage[data-state="camera"] .eyes-wink { display: inline; }
+.stage[data-state="happy"] .eyes-hearts { display: inline; }
+.stage[data-state="dizzy"] .eyes-dizzy { display: inline; }
+.stage[data-state="spin"] .eyes-dizzy { display: inline; }
+.stage[data-state="held"] .eyes-wide,
+.stage[data-state="falling"] .eyes-wide { display: inline; }
+.stage[data-state="sleep"] .eyes-sleep { display: inline; }
+
+/* ---------- pause: breathe and look around ---------- */
+.stage[data-state="pause"] .torso { animation: breathe 3s ease-in-out infinite; }
+.stage[data-state="pause"] .eyes { animation: look 6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.018); } }
+@keyframes look {
+  0%, 30% { transform: translateX(0); }
+  38%, 52% { transform: translateX(-3px); }
+  60%, 76% { transform: translateX(3px); }
+  84%, 100% { transform: translateX(0); }
+}
+
+/* ---------- walk: legs alternate, body bobs ---------- */
+.stage[data-state="walk"] .torso { animation: bob 0.5s ease-in-out infinite; }
+.stage[data-state="walk"] .leg-fl,
+.stage[data-state="walk"] .leg-br { animation: step 0.5s ease-in-out infinite; }
+.stage[data-state="walk"] .leg-fr,
+.stage[data-state="walk"] .leg-bl { animation: step 0.5s ease-in-out infinite; animation-delay: -0.25s; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 25%, 75% { transform: translateY(-1.6px); } }
+@keyframes step {
+  0%, 50%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-3.2px); }
+}
+
+/* ---------- hover: looks up at you ---------- */
+.stage[data-state="hover"] .eyes { transform: translateY(-3.5px); transition: transform 0.15s; }
+.stage[data-state="hover"] .torso { transform: rotate(2.5deg); transition: transform 0.2s; }
+
+/* ---------- wave (1.8s): arm pops out of the port and waves 3 times ---------- */
+.stage[data-state="wave"] .arm { animation: wave 1.8s ease-in-out both; }
+.stage[data-state="wave"] .torso { animation: lean 1.8s ease-in-out both; }
+@keyframes wave {
+  0% { transform: rotate(-60deg) scale(0); }
+  12% { transform: rotate(-60deg) scale(1); }
+  24% { transform: rotate(-85deg) scale(1); }
+  36% { transform: rotate(-45deg) scale(1); }
+  48% { transform: rotate(-85deg) scale(1); }
+  60% { transform: rotate(-45deg) scale(1); }
+  72% { transform: rotate(-85deg) scale(1); }
+  84% { transform: rotate(-55deg) scale(1); }
+  100% { transform: rotate(-55deg) scale(0); }
+}
+@keyframes lean { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-3deg); } }
+
+/* ---------- jump (1.0s): squash, rise 1.5x height, land squash ---------- */
+.stage[data-state="jump"] .rig { animation: jump 1s both; }
+.stage[data-state="jump"] .eyes-happy { animation: peak-hide 1s both; }
+.stage[data-state="jump"] .eyes-wide { display: inline; animation: peak-show 1s both; }
+@keyframes jump {
+  0% { transform: none; animation-timing-function: ease-out; }
+  14% { transform: scale(1.12, 0.84); animation-timing-function: ease-out; }
+  50% { transform: translateY(-150px) scale(0.97, 1.04); animation-timing-function: ease-in; }
+  84% { transform: translateY(0) scale(1.1, 0.86); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+@keyframes peak-show { 0%, 38% { opacity: 0; } 42%, 58% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes peak-hide { 0%, 38% { opacity: 1; } 42%, 58% { opacity: 0; } 62%, 100% { opacity: 1; } }
+
+/* ---------- spin (1.4s): flips around, then a brief dizzy face ---------- */
+.stage[data-state="spin"] .rig { animation: spin 1.4s ease-in-out both; }
+.stage[data-state="spin"] .eyes-happy { animation: late-hide 1.4s both; }
+.stage[data-state="spin"] .eyes-dizzy { animation: late-show 1.4s both; }
+.stage[data-state="spin"] .spiral { animation: spiral 0.7s linear infinite; }
+@keyframes spin {
+  0% { transform: none; }
+  15% { transform: scale(0.02, 0.95); }
+  30% { transform: scale(-1, 0.97); }
+  45% { transform: scale(-0.02, 0.95); }
+  60% { transform: scale(1, 1); }
+  72% { transform: rotate(-5deg); }
+  86% { transform: rotate(4deg); }
+  100% { transform: none; }
+}
+@keyframes late-show { 0%, 58% { opacity: 0; } 62%, 100% { opacity: 1; } }
+@keyframes late-hide { 0%, 58% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes spiral { to { transform: rotate(360deg); } }
+
+/* ---------- think: loading dots, thought bubble ---------- */
+.stage[data-state="think"] .torso { transform: rotate(-3deg); transition: transform 0.3s; }
+.stage[data-state="think"] .eyes-dots circle { animation: dot 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.stage[data-state="think"] .eyes-dots circle:nth-child(2) { animation-delay: 0.15s; }
+.stage[data-state="think"] .eyes-dots circle:nth-child(3) { animation-delay: 0.3s; }
+.stage[data-state="think"] .bubble { animation: pop-in 0.35s ease-out both; }
+.stage[data-state="think"] .bubble-dots circle { animation: pulse 1.2s ease-in-out infinite; }
+.stage[data-state="think"] .bubble-dots circle:nth-child(2) { animation-delay: 0.2s; }
+.stage[data-state="think"] .bubble-dots circle:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+@keyframes pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+@keyframes pop-in { 0% { opacity: 0; transform: scale(0.3); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+
+/* ---------- gotIt (0.8s): lightbulb and a small hop ---------- */
+.stage[data-state="gotIt"] .bulb { animation: bulb 0.8s ease-out both; }
+.stage[data-state="gotIt"] .rig { animation: hop 0.8s ease-out both; }
+@keyframes bulb {
+  0% { opacity: 0; transform: scale(0.2); }
+  25% { opacity: 1; transform: scale(1.2); }
+  40%, 80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1) translateY(-6px); }
+}
+@keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-10px); } }
+
+/* ---------- camera (2.5s): arm raises a camera, wink, flash at 48% (1.2s) ---------- */
+.stage[data-state="camera"] .arm { animation: arm-camera 2.5s ease-in-out both; }
+.stage[data-state="camera"] .camera { animation: camera 2.5s ease-in-out both; }
+.stage[data-state="camera"] .burst { animation: burst 2.5s ease-out both; }
+.stage[data-state="camera"] .torso { animation: lean 2.5s ease-in-out both; }
+@keyframes arm-camera {
+  0% { transform: rotate(-35deg) scale(0); }
+  12%, 86% { transform: rotate(-35deg) scale(1); }
+  100% { transform: rotate(-35deg) scale(0); }
+}
+@keyframes camera {
+  0%, 8% { opacity: 0; transform: translateY(8px) scale(0.4); }
+  18% { opacity: 1; transform: translateY(-1px) scale(1.06); }
+  24%, 44% { opacity: 1; transform: none; }
+  48% { opacity: 1; transform: scale(0.94); }
+  54%, 80% { opacity: 1; transform: none; }
+  90%, 100% { opacity: 0; transform: translateY(8px) scale(0.4); }
+}
+@keyframes burst {
+  0%, 46% { opacity: 0; transform: scale(0.2); }
+  49% { opacity: 1; transform: scale(1); }
+  62%, 100% { opacity: 0; transform: scale(1.8); }
+}
+
+/* ---------- happy (1.0s): heart eyes, bounce, heart floats up ---------- */
+.stage[data-state="happy"] .rig { animation: bounce 1s ease-out both; }
+.stage[data-state="happy"] .heart { animation: heart 1s ease-out both; }
+@keyframes bounce {
+  0% { transform: none; }
+  18% { transform: scale(1.08, 0.9); }
+  42% { transform: translateY(-14px) scale(0.96, 1.05); }
+  68% { transform: none; }
+  84% { transform: scale(1.04, 0.96); }
+  100% { transform: none; }
+}
+@keyframes heart {
+  0% { opacity: 0; transform: translateY(6px) scale(0.4); }
+  18% { opacity: 1; transform: translateY(0) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-30px) scale(1); }
+}
+
+/* ---------- dizzy (2.0s): spiral eyes, wobble ---------- */
+.stage[data-state="dizzy"] .rig { animation: wobble 0.5s ease-in-out 4 alternate both; }
+.stage[data-state="dizzy"] .spiral { animation: spiral 0.7s linear infinite; }
+@keyframes wobble { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+/* ---------- held: sway, legs dangle and wiggle ---------- */
+.stage[data-state="held"] .rig { transform-origin: 55px 8px; animation: sway 1.2s ease-in-out infinite alternate; }
+.stage[data-state="held"] .leg { transform-origin: 50% 0%; animation: dangle 0.32s ease-in-out infinite alternate; }
+.stage[data-state="held"] .leg-fr, .stage[data-state="held"] .leg-br { animation-delay: -0.16s; }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes dangle { from { transform: translateY(3px) rotate(-9deg); } to { transform: translateY(3px) rotate(9deg); } }
+
+/* ---------- falling: legs spread ---------- */
+.stage[data-state="falling"] .leg { transform-origin: 50% 0%; }
+.stage[data-state="falling"] .leg-fl { transform: translateY(2px) rotate(16deg); }
+.stage[data-state="falling"] .leg-fr { transform: translateY(2px) rotate(6deg); }
+.stage[data-state="falling"] .leg-bl { transform: translateY(2px) rotate(-6deg); }
+.stage[data-state="falling"] .leg-br { transform: translateY(2px) rotate(-16deg); }
+.stage[data-state="falling"] .torso { transform: scaleY(1.04); }
+
+/* ---------- landing (0.6s): squash then recover ---------- */
+.stage[data-state="landing"] .rig { animation: land 0.6s ease-out both; }
+@keyframes land {
+  0% { transform: scale(1.16, 0.78); }
+  40% { transform: scale(0.95, 1.06); }
+  70% { transform: scale(1.03, 0.98); }
+  100% { transform: none; }
+}
+
+/* ---------- sleep: sits low, slow breathe, floating Z's ---------- */
+.stage[data-state="sleep"] .leg { transform: scaleY(0.55); }
+.stage[data-state="sleep"] .torso { animation: snooze 3.2s ease-in-out infinite; }
+.stage[data-state="sleep"] .z { animation: zfloat 2.4s ease-out infinite; }
+.stage[data-state="sleep"] .z2 { animation-delay: 0.8s; }
+.stage[data-state="sleep"] .z3 { animation-delay: 1.6s; }
+@keyframes snooze { 0%, 100% { transform: translateY(6px) scaleY(1); } 50% { transform: translateY(6px) scaleY(1.025); } }
+@keyframes zfloat {
+  0% { opacity: 0; transform: translate(-6px, 8px) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(4px, -6px) scale(1.05); }
+}
+
+/* ---------- hidden: stop everything ---------- */
+.stage[data-state="hidden"] * { animation-play-state: paused !important; }
